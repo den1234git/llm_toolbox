@@ -1,0 +1,15 @@
+{
+  "_説明": "stable-diffusion.cpp（MIT）＋ FLUX.1 schnell（Apache-2.0）。T5（Apache-2.0）・CLIP-L（MIT）・ae は FLUX の一式。4ビット版は第三者の変換が多いので、公式の重みと照合して使う。",
+  "draw": {
+    "cmd": ["C:/engines/sd/sd.exe",
+            "--diffusion-model", "C:/engines/flux/flux1-schnell-q4_0.gguf",
+            "--vae", "C:/engines/flux/ae.safetensors",
+            "--clip_l", "C:/engines/flux/clip_l.safetensors",
+            "--t5xxl", "C:/engines/flux/t5xxl-q4_0.gguf",
+            "--cfg-scale", "1.0", "--sampling-method", "euler", "--steps", "{steps}",
+            "-W", "{width}", "-H", "{height}", "-p", "{prompt}", "-o", "{out}"],
+    "steps": 4,
+    "max_side": 1024,
+    "gpu_mib": 7000
+  }
+}

@@ -53,7 +53,7 @@ class CreateTest(unittest.TestCase):
         (ws / "b.png").write_bytes(b"xx")
         self.assertFalse(registry.call_tool("t", "check_image", {"path": "b.png"})["result"]["ok"])
         self.assertFalse(registry.call_tool("t", "check_image", {"path": "create/../../x.png"})["ok"])
-        self.assertNotIn("draw", registry.tools())
+        self.assertTrue(registry.call_tool("t", "draw", {"prompt": "x"})["not_configured"])
 
     def test_draw_and_3d(self):
         self.box({"draw": {"cmd": FAKE_SD, "gpu_mib": 100}, "to3d": {"cmd": FAKE_3D}})

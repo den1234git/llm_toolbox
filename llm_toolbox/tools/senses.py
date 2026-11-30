@@ -164,21 +164,22 @@ def speak(args):
 def register(registry) -> None:
     S = {"type": "string"}
     cfg = config.load()
-    if (cfg.get("vision") or {}).get("url"):
-        registry.register("look_image", look_image, "画像を見て問いに答える。args: path(画像), question(任意)",
-                          input_schema={"type": "object", "properties": {"path": S, "question": S}, "required": ["path"]},
-                          example={"path": "写真.png", "question": "何が写っていますか"},
-                          keywords=["画像", "写真", "写って", "見て", "スクリーンショット", "image", "photo", ".png", ".jpg"])
+    v = cfg.get("vision") or {}
+    registry.register("look_image", look_image, "画像を見て問いに答える。args: path(画像), question(任意)",
+                      input_schema={"type": "object", "properties": {"path": S, "question": S}, "required": ["path"]},
+                      example={"path": "写真.png", "question": "何が写っていますか"},
+                      keywords=["画像", "写真", "写って", "見て", "スクリーンショット", "image", "photo", ".png", ".jpg"],
+                      setup=None if v.get("url") else "設定の vision.url に、画像を読める頭（OpenAI 互換の口）を書くと使えます。選び方は docs/engines.md")
     t = cfg.get("transcribe") or {}
-    if t.get("cmd") or t.get("url"):
-        registry.register("transcribe", transcribe, "音声を文字にする。args: path(音声), language(任意 ja/en)",
-                          input_schema={"type": "object", "properties": {"path": S, "language": S}, "required": ["path"]},
-                          example={"path": "録音.wav"}, gpu_mib=int(t.get("gpu_mib", 0)),
-                          keywords=["文字起こし", "書き起こ", "録音", "音声", "聞いて", ".wav", ".mp3", "transcribe"])
+    registry.register("transcribe", transcribe, "音声を文字にする。args: path(音声), language(任意 ja/en)",
+                      input_schema={"type": "object", "properties": {"path": S, "language": S}, "required": ["path"]},
+                      example={"path": "録音.wav"}, gpu_mib=int(t.get("gpu_mib", 0)),
+                      keywords=["文字起こし", "書き起こ", "録音", "音声", "聞いて", ".wav", ".mp3", "transcribe"],
+                      setup=None if (t.get("cmd") or t.get("url")) else "設定の transcribe に、文字起こしのエンジン（whisper.cpp など）を書くと使えます。選び方は docs/engines.md")
     sp = cfg.get("speak") or {}
-    if sp.get("cmd") or sp.get("url"):
-        registry.register("speak", speak, "文を声（WAV）にする。args: text, voice(任意), name(任意・保存名)",
-                          input_schema={"type": "object", "properties": {"text": S, "voice": S, "name": S},
-                                        "required": ["text"]},
-                          example={"text": "おはようございます"}, gpu_mib=int(sp.get("gpu_mib", 0)),
-                          keywords=["読み上げ", "声に", "話して", "しゃべ", "音声にして", "speak", "say"])
+    registry.register("speak", speak, "文を声（WAV）にする。args: text, voice(任意), name(任意・保存名)",
+                      input_schema={"type": "object", "properties": {"text": S, "voice": S, "name": S},
+                                    "required": ["text"]},
+                      example={"text": "おはようございます"}, gpu_mib=int(sp.get("gpu_mib", 0)),
+                      keywords=["読み上げ", "声に", "話して", "しゃべ", "音声にして", "speak", "say"],
+                      setup=None if (sp.get("cmd") or sp.get("url")) else "設定の speak に、声のエンジン（Kokoro など）を書くと使えます。選び方は docs/engines.md")

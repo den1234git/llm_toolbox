@@ -39,10 +39,12 @@ _lock = threading.Lock()
 
 def register(name: str, func: Callable[[dict], object], description: str, *,
              input_schema: dict | None = None, gpu_mib: int = 0, example: dict | None = None,
-             keywords: list[str] | None = None, replace: bool = False) -> None:
+             keywords: list[str] | None = None, setup: str | None = None, replace: bool = False) -> None:
     """道具を1つ登録する。同じ名前は replace=True のときだけ上書きする。
     example は呼び方の見本の args（モデルに見せる）。無ければ input_schema から作る。
-    keywords は問いから道具を絞るときの手がかりの言葉（picker.py）。"""
+    keywords は問いから道具を絞るときの手がかりの言葉（picker.py）。
+    setup に文を渡すと「未設定」の差し口として登録する。一覧には残るが、呼ぶと setup の文を返すだけで何もしない
+    （重いエンジンは家が選んで足す。何を足せば使えるかを、モデルにも人にも文で伝える）。"""
     if not name or not isinstance(name, str):
         raise ValueError("道具の名前が空です")
     if name in _TOOLS and not replace:
@@ -53,6 +55,7 @@ def register(name: str, func: Callable[[dict], object], description: str, *,
         "gpu_mib": int(gpu_mib or 0),
         "example": example,
         "keywords": list(keywords or []),
+        "setup": setup or None,
     }
 
 
@@ -86,10 +89,17 @@ def tools() -> dict[str, dict]:
     return dict(_TOOLS)
 
 
-def list_tools() -> list[dict]:
-    """MCP の tools/list に寄せた形の一覧。"""
-    return [{"name": t["name"], "description": t["description"], "inputSchema": t["input_schema"]}
-            for t in tools().values()]
+def usable_tools() -> dict[str, dict]:
+    """すぐ使える道具だけ（未設定の差し口を除く）。モデルに見せる一覧はこちら。"""
+    return {k: v for k, v in tools().items() if not v.get("setup")}
+
+
+def list_tools(include_unconfigured: bool = True) -> list[dict]:
+    """MCP の tools/list に寄せた形の一覧。未設定の差し口は説明の頭に【未設定】をつける。"""
+    src = tools() if include_unconfigured else usable_tools()
+    return [{"name": t["name"],
+             "description": ("【未設定】" if t.get("setup") else "") + t["description"],
+             "inputSchema": t["input_schema"]} for t in src.values()]
 
 
 def _log(entry: dict) -> None:
@@ -128,6 +138,10 @@ def call_tool(caller: str, tool: str, args: dict) -> dict:
         entry.update(ok=False, error="unknown tool")
         _log(entry)
         return {"ok": False, "error": "unknown tool: " + str(tool)}
+    if t.get("setup"):
+        entry.update(ok=False, error="not configured")
+        _log(entry)
+        return {"ok": False, "error": f"未設定: {tool} はまだ使えません。{t['setup']}", "not_configured": True}
     if not isinstance(args, dict):
         entry.update(ok=False, error="args is not an object")
         _log(entry)

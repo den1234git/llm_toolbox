@@ -1,0 +1,12 @@
+{
+  "_説明": "CAT-Translate 1.4B（MIT）を Ollama に cat-translate という名前で入れた家の例。作るのは CAT、直すのは汎用の頭。",
+  "llm": {"models": {"cat": "cat-translate", "general": "qwen3:14b"}},
+  "translate": {
+    "default_engine": "cat",
+    "fix_engine": "general",
+    "engines": {
+      "cat": {"kind": "llm_plain", "model": "cat"},
+      "general": {"kind": "llm", "model": "general", "prompt_prefix": "/no_think\n"}
+    }
+  }
+}

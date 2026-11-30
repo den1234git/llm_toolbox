@@ -21,6 +21,7 @@ from pathlib import Path
 
 DEFAULTS: dict = {
     "data_dir": "toolbox_data",          # 記録・成果物の置き場（設定ファイルからの相対パス可）
+    "include": [],                       # 拡張の設定ファイル（同じ形の JSON）。先に読み、この設定で上書きする
     "plugins": [],                       # 家の道具を足すモジュール名（register(registry) を持つ）
     "llm": {
         "backend": "ollama",             # ollama / openai（OpenAI 互換の口。llama-swap 等）/ python
@@ -64,6 +65,11 @@ def _merge(base: dict, over: dict) -> dict:
     return out
 
 
+def _read(p: Path) -> dict:
+    d = json.loads(Path(p).read_text(encoding="utf-8-sig"))
+    return {k: v for k, v in d.items() if not k.startswith("_")}   # "_説明" などの注記は読まない
+
+
 def config_path() -> Path | None:
     env = os.environ.get("TOOLBOX_CONFIG")
     if env:
@@ -80,11 +86,14 @@ def load(reload: bool = False) -> dict:
     if _cache is not None and not reload and key == _cache_key:
         return _cache
     user = {}
-    if p and p.exists():
-        user = json.loads(p.read_text(encoding="utf-8-sig"))
-        user = {k: v for k, v in user.items() if not k.startswith("_")}   # "_説明" などの注記は読まない
-    cfg = _merge(DEFAULTS, user)
     base = p.parent if p else Path.cwd()
+    cfg = copy.deepcopy(DEFAULTS)
+    if p and p.exists():
+        user = _read(p)
+        for inc in user.get("include") or []:          # 拡張（examples/extensions など）を先に重ねる
+            q = Path(inc).expanduser()
+            cfg = _merge(cfg, _read(q if q.is_absolute() else base / q))
+    cfg = _merge(cfg, user)
     d = Path(cfg["data_dir"]).expanduser()
     cfg["data_dir"] = str((d if d.is_absolute() else base / d).resolve())
     cfg["_base_dir"] = str(base)

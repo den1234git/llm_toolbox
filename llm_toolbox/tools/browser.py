@@ -159,11 +159,11 @@ def available() -> bool:
 
 
 def register(registry) -> None:
-    if not available():
-        return
+    setup = None if available() else ("画面の道具は Playwright が要ります。pip install \"llm_toolbox[browser]\" と "
+                                      "playwright install chromium で使えます。")
     S, I, B = {"type": "string"}, {"type": "integer"}, {"type": "boolean"}
     kw = ["画面", "ページ", "ブラウザ", "ゲーム", "ボタン", "押して", "クリック", "開いて", "browser", "click", ".html"]
-    r = registry.register
+    r = lambda *a, **k: registry.register(*a, setup=setup, **k)  # noqa: E731
     r("browser_open", browser_open, "ページを開いて、画面の様子を文で返す。args: url か path(.html)",
       input_schema={"type": "object", "properties": {"url": S, "path": S}}, example={"path": "開くファイル.html"},
       keywords=kw)

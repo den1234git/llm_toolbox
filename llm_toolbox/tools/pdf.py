@@ -70,9 +70,8 @@ def available() -> bool:
 
 
 def register(registry) -> None:
-    if not available():
-        return
-    r = registry.register
+    setup = None if available() else "PDF の道具は acroforge が要ります。pip install \"llm_toolbox[pdf]\" で使えます。"
+    r = lambda *a, **k: registry.register(*a, setup=setup, **k)  # noqa: E731
     r("pdf_detect", pdf_detect, "PDFの記入欄の候補を推測して返す（下書きレベル）。args: pdf",
       example={"pdf": "form.pdf"})
     r("pdf_build", pdf_build, "座標指定で本物の入力フィールドを注入する。args: pdf, fields, out(名前)",

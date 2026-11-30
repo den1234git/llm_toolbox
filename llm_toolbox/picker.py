@@ -14,7 +14,7 @@ picker.py — 問いから、見せる道具を絞る（小さいモデル向け
 from __future__ import annotations
 
 from . import config
-from .registry import tools
+from .registry import usable_tools as tools
 
 DEFAULT_KEYWORDS: dict[str, list[str]] = {
     "calc": ["計算", "円", "%", "％", "合計", "足す", "引く", "掛け", "割", "倍", "税", "平均", "何個", "calculate", "sum", "total"],

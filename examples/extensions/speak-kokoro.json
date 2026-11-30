@@ -1,0 +1,11 @@
+{
+  "_説明": "Kokoro-82M（Apache-2.0）。kokoro_say.py を、kokoro と misaki[ja] を入れた Python で動かす。声は日本語の jf_alpha。",
+  "speak": {
+    "kind": "command",
+    "cmd": ["C:/engines/kokoro/venv/Scripts/python.exe", "C:/engines/kokoro/kokoro_say.py",
+            "--text-file", "{text_file}", "--out", "{out}", "--voice", "{voice}"],
+    "voice": "jf_alpha",
+    "voices": ["jf_alpha", "jf_gongitsune", "jf_nezumi", "jf_tebukuro", "jm_kumo"],
+    "gpu_mib": 0
+  }
+}

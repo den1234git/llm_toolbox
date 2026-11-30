@@ -1,0 +1,4 @@
+{
+  "_説明": "画像を読める頭を llama-server（mmproj つき）で立てている家の例。url はその口。",
+  "vision": {"url": "http://127.0.0.1:8081", "model": "vision", "max_mb": 8}
+}

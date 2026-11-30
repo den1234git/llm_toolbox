@@ -30,10 +30,30 @@ class SensesTest(unittest.TestCase):
         ws.mkdir(parents=True, exist_ok=True)
         return ws
 
-    def test_not_registered_without_engine(self):
+    def test_unconfigured_engines_say_so(self):
         self.box({})
-        names = set(registry.tools())
-        self.assertFalse({"look_image", "speak", "transcribe"} & names)
+        from llm_toolbox import adapter
+        for name in ("look_image", "speak", "transcribe"):
+            self.assertIn(name, registry.tools())                 # 差し口は残る
+            r = registry.call_tool("t", name, {"path": "x", "text": "x"})
+            self.assertFalse(r["ok"])
+            self.assertTrue(r["not_configured"])
+            self.assertIn("未設定", r["error"])
+            self.assertIn("docs/engines.md", r["error"])
+            self.assertNotIn(name, registry.usable_tools())       # モデルに見せる一覧には出さない
+            self.assertNotIn(f"- {name}：", adapter.tools_text())
+        mcp = {t["name"]: t for t in registry.list_tools()}
+        self.assertTrue(mcp["speak"]["description"].startswith("【未設定】"))
+
+    def test_extension_examples_turn_tools_on(self):
+        from pathlib import Path
+        ext = Path(__file__).resolve().parents[1] / "examples" / "extensions"
+        files = sorted(str(p) for p in ext.glob("*.json"))
+        self.assertGreaterEqual(len(files), 5)
+        self.box({"include": files})
+        for name in ("transcribe", "speak", "look_image", "draw"):
+            self.assertIsNone(registry.tools()[name]["setup"], name)
+        self.assertEqual(config.load()["translate"]["default_engine"], "cat")
 
     def test_look_image(self):
         ws = self.box({"vision": {"url": "http://127.0.0.1:1"}})

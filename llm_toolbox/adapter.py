@@ -16,7 +16,7 @@ import json
 import re
 from typing import Callable
 
-from .registry import call_tool, tools
+from .registry import call_tool, tools, usable_tools
 
 RESULT_LIMIT = 2000
 
@@ -49,7 +49,7 @@ def example_call(t: dict) -> dict:
 
 
 def _pick(only=None) -> dict:
-    all_tools = tools()
+    all_tools = usable_tools()
     if not only:
         return all_tools
     return {k: v for k, v in all_tools.items() if k in set(only)}

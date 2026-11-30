@@ -159,21 +159,21 @@ def register(registry) -> None:
     S, I = {"type": "string"}, {"type": "integer"}
     registry.register("check_image", check_image, "絵が開けるか・形式・大きさを確かめる。args: path, width(任意), height(任意), format(任意)",
                       input_schema={"type": "object", "properties": {"path": S, "width": I, "height": I, "format": S},
-                                    "required": ["path"]},
+                                "required": ["path"]},
                       example={"path": "create/絵.png", "width": 512, "height": 512},
                       keywords=["絵を確か", "画像を確か", "大きさ", "サイズ"])
     cfg = config.load()
     d = cfg.get("draw") or {}
-    if d.get("cmd"):
-        registry.register("draw", draw, "文から絵（PNG）を作る。args: prompt, width(任意), height(任意), name(任意)",
-                          input_schema={"type": "object", "properties": {"prompt": S, "negative": S, "width": I,
-                                                                         "height": I, "seed": I, "name": S},
-                                        "required": ["prompt"]},
-                          example={"prompt": "描きたいものの説明", "width": 512, "height": 512},
-                          gpu_mib=int(d.get("gpu_mib", 0)), keywords=["絵", "描いて", "イラスト", "画像を作", "draw"])
+    registry.register("draw", draw, "文から絵（PNG）を作る。args: prompt, width(任意), height(任意), name(任意)",
+                      input_schema={"type": "object", "properties": {"prompt": S, "negative": S, "width": I,
+                                                                     "height": I, "seed": I, "name": S},
+                                    "required": ["prompt"]},
+                      example={"prompt": "描きたいものの説明", "width": 512, "height": 512},
+                      gpu_mib=int(d.get("gpu_mib", 0)), keywords=["絵", "描いて", "イラスト", "画像を作", "draw"],
+                      setup=None if d.get("cmd") else "設定の draw.cmd に、絵のエンジン（stable-diffusion.cpp など）とモデルを書くと使えます。選び方は docs/engines.md")
     t = cfg.get("to3d") or {}
-    if t.get("cmd"):
-        registry.register("image_to_3d", image_to_3d, "絵から 3D モデルを作る。args: image(絵のパス), name(任意)",
-                          input_schema={"type": "object", "properties": {"image": S, "name": S}, "required": ["image"]},
-                          example={"image": "create/絵.png"}, gpu_mib=int(t.get("gpu_mib", 0)),
-                          keywords=["3D", "３Ｄ", "立体", "モデルにして", "メッシュ", "glb"])
+    registry.register("image_to_3d", image_to_3d, "絵から 3D モデルを作る。args: image(絵のパス), name(任意)",
+                      input_schema={"type": "object", "properties": {"image": S, "name": S}, "required": ["image"]},
+                      example={"image": "create/絵.png"}, gpu_mib=int(t.get("gpu_mib", 0)),
+                      keywords=["3D", "３Ｄ", "立体", "モデルにして", "メッシュ", "glb"],
+                      setup=None if t.get("cmd") else "設定の to3d.cmd に、3D のエンジン（TripoSR など）を書くと使えます。選び方は docs/engines.md")

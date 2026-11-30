@@ -1,0 +1,10 @@
+{
+  "_説明": "whisper.cpp（MIT）の公式 CPU 版と、公式の ggml-small.bin（MIT）。パスは自分の置き場所に書き換える。",
+  "transcribe": {
+    "kind": "command",
+    "cmd": ["C:/engines/whisper/whisper-cli.exe", "-m", "C:/engines/whisper/models/ggml-small.bin",
+            "-l", "{language}", "-f", "{in}", "-otxt", "-of", "{out}", "-np"],
+    "language": "ja",
+    "gpu_mib": 0
+  }
+}
