@@ -17,6 +17,9 @@ FAKE_TTS = [sys.executable, "-c",
 FAKE_STT = [sys.executable, "-c",
             "import sys,pathlib; pathlib.Path(sys.argv[1]+'.txt').write_text('こんにちは', encoding='utf-8')", "{out}"]
 FAIL_CMD = [sys.executable, "-c", "import sys; sys.exit(3)"]
+NOISY_TTS = [sys.executable, "-c",
+             "import sys,pathlib; sys.stderr.buffer.write(bytes([0x85, 0xff, 0x81])+'途中経過'.encode('utf-8')); "
+             "pathlib.Path(sys.argv[1]).write_bytes(b'RIFF'+b'0'*200)", "{out}"]
 
 
 class SensesTest(unittest.TestCase):
@@ -86,6 +89,11 @@ class SensesTest(unittest.TestCase):
         (ws / "r.wav").write_bytes(b"RIFF" + b"0" * 100)
         r = registry.call_tool("t", "transcribe", {"path": "r.wav"})
         self.assertEqual(r["result"]["text"], "こんにちは")
+
+    def test_engine_with_odd_bytes_on_stderr(self):
+        self.box({"speak": {"kind": "command", "cmd": NOISY_TTS}})
+        r = registry.call_tool("t", "speak", {"text": "おはよう"})
+        self.assertTrue(r["ok"], r)          # cp932 で読めない出力があっても止まらない
 
     def test_engine_failure_is_reported(self):
         ws = self.box({"transcribe": {"kind": "command", "cmd": FAIL_CMD}})

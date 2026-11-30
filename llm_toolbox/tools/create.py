@@ -42,7 +42,7 @@ def _run(cmd, values: dict) -> None:
     if not isinstance(cmd, list) or not cmd:
         raise ValueError("設定の cmd は引数の並び（リスト）で書いてください")
     argv = [str(a).format(**values) for a in cmd]
-    r = subprocess.run(argv, capture_output=True, text=True, timeout=TIMEOUT)
+    r = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT)
     if r.returncode != 0:
         raise RuntimeError(f"エンジンが失敗しました（終了コード {r.returncode}）: {(r.stderr or r.stdout)[-300:]}")
 
