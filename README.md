@@ -127,6 +127,7 @@ python -m unittest discover -s tests -v
 | llama-swap | 任意（別プログラム。モデルの出し入れ） | MIT |
 
 モデルそのもの（翻訳・絵など）のライセンスは、モデルごとに家の側で確認してください。
+絵・声・文字起こし・3D のエンジンは選択式で、箱の既定はありません。大きさ・ライセンス・対応状況の一覧は [docs/engines.md](docs/engines.md) にあります。
 
 ## これから
 
