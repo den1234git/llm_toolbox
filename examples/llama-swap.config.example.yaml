@@ -1,0 +1,55 @@
+# llama-swap の設定の見本（GPU 1枚の家向け）
+#
+# llama-swap（MIT, https://github.com/mostlygeek/llama-swap）に llama-server の持ち主を1人に任せる。
+# 呼ぶ側は llama-server を立てない・止めない。llama-swap の入口にモデル名で頼むだけ。
+# 道具箱からは toolbox.json の llm を {"backend": "openai", "url": "http://127.0.0.1:8090"} にすれば届く。
+#
+# 起動例:  llama-swap --config llama-swap.config.yaml --listen 127.0.0.1:8090
+#   頼む:        POST /v1/chat/completions  {"model": "big-model", ...}
+#   乗っている物: GET  /running
+#   おろす:      POST /api/models/unload（全部） / POST /api/models/unload/<名前>（1つ）
+#
+# cmd の中のパスは / で書くと Windows でも引数の読み分けで崩れにくい。
+# 下のパスとモデル名は見本。家に合わせて書き換える。
+
+logLevel: info
+healthCheckTimeout: 300
+startPort: 10001
+globalTTL: 0
+unloadTimeout: 15
+
+macros:
+  "ctx_args": "-c 8192 -np 1 --jinja -ngl 99"
+
+models:
+  "big-model":
+    name: "大きい頭（例: 9B 級 Q4）"
+    cmd: |
+      /path/to/llama-server
+      -m /path/to/models/big-model-Q4_K_M.gguf
+      --host 127.0.0.1 --port ${PORT}
+      ${ctx_args}
+    ttl: 600                   # 10分呼ばれなければおろす
+
+  "vision-model":
+    name: "画像を読む頭（mmproj つき）"
+    cmd: |
+      /path/to/llama-server
+      -m /path/to/models/vision-model-Q8_0.gguf
+      --mmproj /path/to/models/mmproj-vision-model-Q8_0.gguf
+      --host 127.0.0.1 --port ${PORT}
+      ${ctx_args}
+    ttl: 600
+
+# GPU が1枚なので、頭は1度に1つ（別の頭が呼ばれたら、今の頭をおろしてから立てる）。
+routing:
+  router:
+    use: group
+    settings:
+      groups:
+        "gpu0":
+          swap: true
+          exclusive: true
+          members:
+            - "big-model"
+            - "vision-model"

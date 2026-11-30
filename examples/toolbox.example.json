@@ -1,0 +1,36 @@
+{
+  "_説明": "道具箱の設定の見本。toolbox.json という名前で写して、家に合わせて書き換える。'_' で始まる項目は読まれない。",
+  "data_dir": "toolbox_data",
+  "plugins": [],
+  "llm": {
+    "backend": "ollama",
+    "url": "http://127.0.0.1:11434",
+    "default_model": "general",
+    "models": {
+      "general": "qwen3:8b",
+      "translator": "my-translation-model"
+    },
+    "_backend の選び方": "ollama / openai（OpenAI 互換の口: llama-server, llama-swap など。url は http://127.0.0.1:8080 のように /v1 の手前まで）/ python（call に 'モジュール:関数' を書く。関数は (model, prompt, timeout) -> str）",
+    "call": null
+  },
+  "loop": {
+    "max_rounds_cap": 5,
+    "default_rounds": 3,
+    "call_timeout": 300,
+    "total_timeout": 1200
+  },
+  "translate": {
+    "default_engine": "translator",
+    "fix_engine": "general",
+    "max_chars": 4000,
+    "engines": {
+      "translator": {"kind": "llm_plain", "model": "translator"},
+      "general": {"kind": "llm", "model": "general", "prompt_prefix": ""},
+      "opus": {"kind": "opus", "dir": "translate_models"}
+    }
+  },
+  "gpu": {
+    "enabled": false,
+    "config": "gpu_box.json"
+  }
+}

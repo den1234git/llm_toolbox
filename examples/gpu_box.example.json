@@ -1,0 +1,10 @@
+{
+  "_説明": "gpu_lock の家ごとの設定の見本。gpu_box.json という名前で写して書き換え、toolbox.json の gpu.config から指す。無ければ既定値で動く。",
+  "ollama_url": "http://127.0.0.1:11434",
+  "llama_swap_url": "http://127.0.0.1:8090",
+  "shared_wait_sec": 1800,
+  "exclusive_wait_sec": 600,
+  "unload_settle_sec": 30,
+  "unload_order": ["big-model", "qwen3:14b", "vision-model"],
+  "never_unload": []
+}

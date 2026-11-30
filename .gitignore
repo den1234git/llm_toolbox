@@ -1,0 +1,19 @@
+# 家ごとの設定と記録（箱の外に置く物）
+toolbox.json
+gpu_box.json
+llama-swap.config.yaml
+toolbox_data/
+translate_models/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+
+# 秘密
+.env
+*.key
+*credentials*.json
