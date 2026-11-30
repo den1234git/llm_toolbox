@@ -39,6 +39,8 @@
   "speak": {"kind": "http", "url": "http://127.0.0.1:8880", "model": "kokoro", "voice": "jf_alpha", "gpu_mib": 0},
   "transcribe": {"kind": "command", "cmd": ["whisper-cli", "-m", "models/ggml-base.bin", "-l", "{language}", "-f", "{in}", "-otxt", "-of", "{out}"], "gpu_mib": 0},
   "browser": {"allow_hosts": ["localhost", "127.0.0.1"]},
+  "draw": {"cmd": ["sd", "-m", "models/image-model.gguf", "-p", "{prompt}", "-W", "{width}", "-H", "{height}", "--steps", "{steps}", "-o", "{out}"], "gpu_mib": 8000, "max_side": 1024, "steps": 4},
+  "to3d": {"cmd": ["python", "run_image_to_3d.py", "{in}", "--output-dir", "{out_dir}"], "gpu_mib": 7000, "ext": ".glb"},
   "gpu": {
     "enabled": false,
     "config": "gpu_box.json"
