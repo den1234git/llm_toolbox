@@ -18,14 +18,22 @@
 | --- | --- |
 | `registry` | 道具の登録と受け口。`call_tool(caller, tool, args)` は例外を外に出さず `{"ok", "result" / "error"}` を返す。呼び出しは `tool_log.jsonl` に記録（本文は残さず、道具名・引数の名前・成否・秒数だけ）。一覧は MCP の `tools/list` に寄せた形でも出せる |
 | `loop` | 作る → 自分で確認 → 自分で直す の枠。回数（既定3・最大5）と時間（既定20分）に上限。結果と経過を `loop_logs/` に残す |
-| `adapter` | モデルが書いた `{"tool": ..., "args": {...}}` を拾って道具を呼び、結果を短い文にして返す配線 |
+| `adapter` | モデルが書いた `{"tool": ..., "args": {...}}` を拾って道具を呼び、結果を短い文にして返す配線。一覧には道具ごとの呼び方の見本を出し、続きの文には毎回 元の問いとこれまでの結果を入れる（小さいモデルが問いを見失わないように）。失敗したときは正しい呼び方の見本を添えて返す |
 | `llm` | モデルを1回呼ぶ口。Ollama / OpenAI 互換（llama-server・llama-swap など）/ 家の Python 関数 を設定で選ぶ |
 | `gpu_lock` | GPU の順番待ち。頭を1回呼ぶ `shared` と、重い道具の `exclusive`（足りない分だけ頭をおろす）。プロセスが落ちても順番は残らない |
 | 道具 `calc` | 式の計算（`eval` を使わず、四則・べき・丸めなどだけを読む） |
-| 道具 `date_calc` | 日付の差・日数を足す・曜日 |
+| 道具 `date_calc` / `now` / `elapsed` | 日付の差・日数を足す・曜日、今の日時、経過時間 |
 | 道具 `count_text` | 文字数・行数・単語数・バイト数 |
+| 道具 `file_read` / `dir_list` / `text_search` | 読む・並べる・探す（行番号つき）。UTF-8 と Shift_JIS を読める |
+| 道具 `file_write` / `file_copy` / `file_move` | 書く・コピー・移動。既にある物は黙って上書きしない |
+| 道具 `file_delete` | 2段階。1回目は確認の札を返すだけ、2回目に札を渡すと `trash/` へ移す（本当には消さない） |
+| 道具 `zip_make` / `zip_list` / `zip_extract` / `file_hash` | ZIP（外へ出る名前・大きすぎる中身は弾く）、ハッシュの計算と照合 |
+| 道具 `text_format` / `convert` / `text_extract` / `text_diff` | 整える（全角半角・空白・重複行など）、JSON ⇄ CSV ⇄ Markdown の表、抜き出し、差分 |
+| 道具 `memo_write` / `memo_read` / `memo_search` / `log_search` | 長期メモ（呼んだ子ごと。共有も可）と、道具の呼び出し記録の検索 |
 | 道具 `translate` | 日本語 ⇄ 英語の翻訳。上限を超えたら切らずにエラー。機械の確認（文字種・数字・曜日・長さ）つきの枠でも回せる |
 | 道具 `pdf_*` | 記入できる PDF を作る・読む・埋める・確定する（[acroforge](https://github.com/san64777/acroforge) が入っているときだけ） |
+
+ファイルの道具が触れるのは、設定の `files.roots` に書いたフォルダの中だけです（既定は `toolbox_data/workspace/` だけ）。パスは `根の名前:中のパス`（例 `docs:メモ.txt`）で渡し、結果にも家の本当のパスは出しません。
 
 ## 使い方
 
@@ -63,6 +71,12 @@ res = run_loop("お題", make=my_make, check=my_check, fix=my_fix, max_rounds=3)
 # res["status"] は passed / gave_up / failed
 ```
 
+## 小さいモデルに使わせるとき
+
+`adapter.chat_with_tools(caller, ask, 問い, only="auto")` で、問いの言葉から道具を2〜4個に絞って見せます（`picker.py`）。
+2026-11-30 に 3B・9B のモデルで試したところ、道具が30近く並ぶと 3B は1つも使わなくなり、絞ると計算・日付・ファイル読み・削除の2段階まで通るようになりました。
+`only=["calc", "date_calc"]` のように名前で渡すこともできます。手がかりの言葉は、登録の `keywords` か設定の `picker.keywords` で家ごとに足せます。
+
 ## 家の道具を足す（差し口）
 
 箱のコードは書き換えません。モジュールに `register(registry)` を置き、`toolbox.json` の `"plugins"` にモジュール名を書きます。見本は `examples/home_tools_example.py`。
@@ -79,6 +93,8 @@ def register(registry):
 ## 安全のための決まり
 
 - 書き込み先は `data_dir`（既定 `toolbox_data/`）の中だけ。保存名は安全な文字に置き換える（`../` で外に出られない）
+- ファイルの道具は `files.roots` の中だけ。`..` やリンクで外へ出ようとしたら弾く
+- 消すのは2段階で、ごみ箱へ移すだけ
 - 回数・1回の呼び出し・全体の時間に上限
 - 入力が上限を超えたら、勝手に切らずにエラーを返す
 - 記録に本文は残さない
@@ -106,6 +122,9 @@ python -m unittest discover -s tests -v
 モデルそのもの（翻訳・絵など）のライセンスは、モデルごとに家の側で確認してください。
 
 ## これから
+
+- 第2段（エンジンが要る物）: 話す（Kokoro）、聞く（文字起こし）、見る（画像・画面を見る＋操作）
+- 第3段: 絵・3D。個別の外部接続は差し口だけ
 
 - 台帳: 受付番号ごとの記録（見立て・直しの回数・機械の確認の結果・自己採点・採否）と、採用数・率の集計
 - 枠の前後: 使う前の「見立て」の1行と、提出時の自己採点

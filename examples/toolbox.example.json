@@ -29,6 +29,12 @@
       "opus": {"kind": "opus", "dir": "translate_models"}
     }
   },
+  "files": {
+    "_説明": "ファイルの道具が触れる場所。名前: パス の形。モデルは 名前:中のパス で指す。書かなければ data_dir/workspace だけ。",
+    "roots": {"workspace": "toolbox_data/workspace"},
+    "max_read_chars": 20000
+  },
+  "time": {"utc_offset": "+09:00"},
   "gpu": {
     "enabled": false,
     "config": "gpu_box.json"

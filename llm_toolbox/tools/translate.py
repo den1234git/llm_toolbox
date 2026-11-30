@@ -243,4 +243,4 @@ def run_translate_loop(args: dict, max_rounds: int = 3) -> dict:
 def register(registry) -> None:
     registry.register("translate", translate,
                       "日本語と英語を訳す。args: text, src(ja/en), tgt(ja/en), engine(任意), out(任意・保存名)",
-                      input_schema=INPUT_SCHEMA)
+                      input_schema=INPUT_SCHEMA, example={"text": "訳したい文", "src": "ja", "tgt": "en"})

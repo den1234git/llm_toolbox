@@ -20,6 +20,7 @@ registry.py — 道具の登録と受け口（箱の芯）。
 """
 from __future__ import annotations
 
+import contextvars
 import importlib
 import json
 import sys
@@ -30,13 +31,18 @@ from typing import Callable
 from . import config
 
 _TOOLS: dict[str, dict] = {}
+# 今の呼び出しの「呼んだ者」。記憶の道具などが、誰の物かを決めるのに使う。
+current_caller: contextvars.ContextVar[str] = contextvars.ContextVar("current_caller", default="anonymous")
 _loaded = False
 _lock = threading.Lock()
 
 
 def register(name: str, func: Callable[[dict], object], description: str, *,
-             input_schema: dict | None = None, gpu_mib: int = 0, replace: bool = False) -> None:
-    """道具を1つ登録する。同じ名前は replace=True のときだけ上書きする。"""
+             input_schema: dict | None = None, gpu_mib: int = 0, example: dict | None = None,
+             keywords: list[str] | None = None, replace: bool = False) -> None:
+    """道具を1つ登録する。同じ名前は replace=True のときだけ上書きする。
+    example は呼び方の見本の args（モデルに見せる）。無ければ input_schema から作る。
+    keywords は問いから道具を絞るときの手がかりの言葉（picker.py）。"""
     if not name or not isinstance(name, str):
         raise ValueError("道具の名前が空です")
     if name in _TOOLS and not replace:
@@ -45,6 +51,8 @@ def register(name: str, func: Callable[[dict], object], description: str, *,
         "name": name, "func": func, "description": description,
         "input_schema": input_schema or {"type": "object"},
         "gpu_mib": int(gpu_mib or 0),
+        "example": example,
+        "keywords": list(keywords or []),
     }
 
 
@@ -95,6 +103,14 @@ def _log(entry: dict) -> None:
 
 
 def _run(t: dict, caller: str, args: dict):
+    token = current_caller.set(str(caller))
+    try:
+        return _run_inner(t, caller, args)
+    finally:
+        current_caller.reset(token)
+
+
+def _run_inner(t: dict, caller: str, args: dict):
     if t["gpu_mib"] > 0 and config.load()["gpu"].get("enabled"):
         from . import gpu_lock
         with gpu_lock.exclusive(f"{caller}:{t['name']}", need_mib=t["gpu_mib"]):

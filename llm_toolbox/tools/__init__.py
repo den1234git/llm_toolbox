@@ -3,7 +3,11 @@
 
 
 def register_builtin(registry) -> None:
-    from . import basic, pdf, translate
-    basic.register(registry)
+    from . import basic, clock, files, memory, pdf, text, translate
+    basic.register(registry)        # 計算・日付・数える
+    clock.register(registry)        # 時間
+    text.register(registry)         # 整える・変える・抜き出す・比べる
+    files.register(registry)        # 読む・探す・書く・ファイル操作（files.roots の中だけ）
+    memory.register(registry)       # 長期メモ・記録の検索
     translate.register(registry)
     pdf.register(registry)          # acroforge が入っているときだけ登録される

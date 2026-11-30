@@ -463,6 +463,11 @@ def _child(mode: str, sec: float, env: dict):
     return p
 
 
+def _done(p) -> None:
+    p.wait()
+    p.stdout.close()
+
+
 def selftest() -> int:
     tmp = tempfile.mkdtemp(prefix="gpu_lock_test_")
     os.environ["GPU_LOCK_DIR"] = tmp
@@ -482,14 +487,14 @@ def selftest() -> int:
         p = _child("shared", 2, env)
         with shared("me", wait_sec=1) as r:
             assert r["waited_sec"] < 1
-        p.wait()
+        _done(p)
 
     def t2():   # exclusive は、動いている shared が終わるまで待つ
         p = _child("shared", 2, env)
         t0 = time.time()
         with exclusive("me", wait_sec=10, free=fake):
             assert time.time() - t0 > 1.5, "shared を待たずに入った"
-        p.wait()
+        _done(p)
 
     def t3():   # shared は、exclusive が持っている間は待つ／上限で GpuBusy
         p = _child("exclusive", 3, env)
@@ -500,15 +505,15 @@ def selftest() -> int:
             pass
         with shared("me", wait_sec=10) as r:
             assert r["waited_sec"] > 1
-        p.wait()
+        _done(p)
 
     def t4():   # 持ったまま落ちても、順番は残らない
         p = _child("exclusive", -1, env)
-        p.wait()
+        _done(p)
         with shared("me", wait_sec=3):
             pass
         p = _child("shared", -1, env)
-        p.wait()
+        _done(p)
         with exclusive("me", wait_sec=3, free=fake):
             pass
         assert not active_shared(), "落ちた shared の札が残っている"
@@ -533,7 +538,7 @@ def selftest() -> int:
         with shared("late", wait_sec=10):
             res["late"] = time.time()
         th.join()
-        p.wait()
+        _done(p)
         assert res["t"] <= res["late"], "後から来た shared が重い道具を追い越した"
 
     def t8():   # 同じ処理でも、別スレッドの shared は exclusive を待つ

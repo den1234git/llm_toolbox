@@ -57,8 +57,10 @@ def calc(args):
     expr = expr.translate(str.maketrans("０１２３４５６７８９＋－×÷（）", "0123456789+-*/()"))
     expr = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", expr)     # 1,000 の区切りだけ外す（関数の引数の , は残す）
     v = _eval(ast.parse(expr, mode="eval"))
-    if isinstance(v, float) and v.is_integer() and abs(v) < 1e15:
-        v = int(v)
+    if isinstance(v, float):
+        v = round(v, 10)                   # 1280*37*1.1 = 52096.00000000001 のような端数を落とす
+        if v.is_integer() and abs(v) < 1e15:
+            v = int(v)
     return {"expr": expr, "value": v}
 
 
@@ -102,10 +104,13 @@ def count_text(args):
 
 def register(registry) -> None:
     registry.register("calc", calc, "式を計算する（+ - * / // % ** と abs round min max sqrt floor ceil, pi e）。args: expr",
-                      input_schema={"type": "object", "properties": {"expr": {"type": "string"}}, "required": ["expr"]})
+                      input_schema={"type": "object", "properties": {"expr": {"type": "string"}}, "required": ["expr"]},
+                      example={"expr": "1280 * 37 * 1.1"})
     registry.register("date_calc", date_calc,
                       "日付の計算。args: from(YYYY-MM-DD/today), to(差を出す) か add_days(足す)。曜日も返す",
                       input_schema={"type": "object", "properties": {
-                          "from": {"type": "string"}, "to": {"type": "string"}, "add_days": {"type": "integer"}}})
+                          "from": {"type": "string"}, "to": {"type": "string"}, "add_days": {"type": "integer"}}},
+                      example={"from": "2026-11-30", "to": "2026-12-25"})
     registry.register("count_text", count_text, "文字数・行数・単語数・バイト数を数える。args: text",
-                      input_schema={"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]})
+                      input_schema={"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
+                      example={"text": "数えたい文"})

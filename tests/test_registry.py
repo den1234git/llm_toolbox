@@ -49,6 +49,53 @@ class RegistryTest(unittest.TestCase):
         self.assertIn('"value": 14', out)
         self.assertIsNone(adapter.run_tool_request("t", "道具は使いません"))
 
+    def test_tools_text_shows_examples(self):
+        text = adapter.tools_text()
+        self.assertIn('{"tool": "calc", "args": {"expr":', text)
+        self.assertIn("道具を使わずに", text)
+
+    def test_error_shows_correct_example(self):
+        out = adapter.run_tool_request("t", '{"tool": "calc", "args": {"value": 1}}')
+        self.assertIn("正しい呼び方の見本", out)
+        self.assertIn('"expr"', out)
+
+    def test_repeated_call_is_not_rerun_and_only_limits_tools(self):
+        prompts = []
+        replies = iter(['{"tool": "calc", "args": {"expr": "2+3"}}', '{"tool": "calc", "args": {"expr": "2+3"}}', "5です"])
+
+        def ask(p):
+            prompts.append(p)
+            return next(replies)
+        final = adapter.chat_with_tools("t", ask, "2たす3は？", only=["calc"])
+        self.assertEqual(final, "5です")
+        self.assertIn("同じ引数でもう一度", prompts[2])
+        self.assertNotIn("count_text", prompts[0])
+        out = adapter.run_tool_request("t", '{"tool": "count_text", "args": {"text": "x"}}', only=["calc"])
+        self.assertIn("今は使えません", out)
+
+    def test_picker(self):
+        from llm_toolbox.picker import pick
+        self.assertEqual(pick("1個1,280円の品を37個買った合計は？")[0], "calc")
+        self.assertIn("count_text", pick("この文は何文字ですか"))
+        self.assertIn("file_read", pick("議事録.txt を読んで"))
+        self.assertEqual(pick("日本の首都はどこですか"), [])
+        prompts = []
+        final = adapter.chat_with_tools("t", lambda p: prompts.append(p) or "東京です", "日本の首都は？", only="auto")
+        self.assertEqual(final, "東京です")
+        self.assertNotIn("使える道具", prompts[0])
+
+    def test_followup_keeps_original_question(self):
+        prompts = []
+        replies = iter(['{"tool": "calc", "args": {"expr": "2+3"}}', "答えは5です"])
+
+        def ask(p):
+            prompts.append(p)
+            return next(replies)
+        final = adapter.chat_with_tools("t", ask, "2たす3は？")
+        self.assertEqual(final, "答えは5です")
+        self.assertIn("2たす3は？", prompts[1])
+        self.assertIn('"value": 5', prompts[1])
+
 
 class PluginTest(unittest.TestCase):
     def test_plugin_module_registers_tool(self):
@@ -87,6 +134,7 @@ class BasicToolsTest(unittest.TestCase):
         self.assertEqual(self.call("calc", {"expr": "１２×３＋1"})["result"]["value"], 37)
         self.assertEqual(self.call("calc", {"expr": "round(10/3, 2)"})["result"]["value"], 3.33)
         self.assertEqual(self.call("calc", {"expr": "1,000 * 3"})["result"]["value"], 3000)
+        self.assertEqual(self.call("calc", {"expr": "1280 * 37 * 1.1"})["result"]["value"], 52096)
 
     def test_calc_refuses_code(self):
         for bad in ["__import__('os')", "open('x')", "(1).__class__", "9**9**9", "a"]:

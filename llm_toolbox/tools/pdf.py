@@ -72,8 +72,15 @@ def available() -> bool:
 def register(registry) -> None:
     if not available():
         return
-    registry.register("pdf_detect", pdf_detect, "PDFの記入欄の候補を推測して返す（下書きレベル）。args: pdf")
-    registry.register("pdf_build", pdf_build, "座標指定で本物の入力フィールドを注入する。args: pdf, fields, out(名前)")
-    registry.register("pdf_read_fields", pdf_read_fields, "記入可能PDFのフィールド配置を読み取る。args: pdf")
-    registry.register("pdf_fill", pdf_fill, "フィールドに名前で値を入れる。args: pdf, values, out(名前)")
-    registry.register("pdf_flatten", pdf_flatten, "値を焼き込んで確定する。args: pdf, out(名前)")
+    r = registry.register
+    r("pdf_detect", pdf_detect, "PDFの記入欄の候補を推測して返す（下書きレベル）。args: pdf",
+      example={"pdf": "form.pdf"})
+    r("pdf_build", pdf_build, "座標指定で本物の入力フィールドを注入する。args: pdf, fields, out(名前)",
+      example={"pdf": "form.pdf", "out": "form_fillable",
+               "fields": [{"type": "text", "page": 0, "rect": [100, 700, 300, 720], "name": "name"}]})
+    r("pdf_read_fields", pdf_read_fields, "記入可能PDFのフィールド配置を読み取る。args: pdf",
+      example={"pdf": "form_fillable.pdf"})
+    r("pdf_fill", pdf_fill, "フィールドに名前で値を入れる。args: pdf, values, out(名前)",
+      example={"pdf": "form_fillable.pdf", "values": {"name": "山田"}, "out": "form_filled"})
+    r("pdf_flatten", pdf_flatten, "値を焼き込んで確定する。args: pdf, out(名前)",
+      example={"pdf": "form_filled.pdf", "out": "form_final"})
