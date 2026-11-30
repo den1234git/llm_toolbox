@@ -3,7 +3,13 @@
 kokoro_say.py — 公式の kokoro パッケージ（Apache-2.0）で、文のファイルを WAV にする小さな入口。
 speak 道具の "cmd" から呼ぶ。
 
-  pip install "kokoro>=0.9.4" "misaki[ja]" soundfile
+  Python 3.12 で:
+    pip install "kokoro>=0.9.4" "misaki[ja]" soundfile
+  Windows（pyopenjtalk の配布物がない）では:
+    pip install --only-binary=:all: pyopenjtalk-plus fugashi jaconv mojimoji
+    pip install unidic-lite
+    pip install --no-deps "misaki==0.9.4"
+    pip install "misaki[en]==0.9.4" "kokoro==0.9.4" soundfile
   python kokoro_say.py --text-file in.txt --out out.wav --voice jf_alpha
 
 重みと声は、初回に公式の置き場（hexgrad/Kokoro-82M）から取られる。

@@ -43,7 +43,7 @@
 
 | エンジン | 大きさ | ライセンス | メモ |
 | --- | --- | --- | --- |
-| Kokoro-82M（公式の `kokoro` パッケージ）※おすすめ | 重み約330MB | Apache-2.0 | CPU で実時間より速い。日本語の読み（`misaki[ja]`）は、配布の都合で Python 3.12 以下が入れやすい |
+| Kokoro-82M（公式の `kokoro` パッケージ）※おすすめ | 重み約330MB | Apache-2.0 | CPU で実時間より速い。日本語の読み（`misaki[ja]`）は Python 3.12 で。Windows では pyopenjtalk の配布物がないので、pyopenjtalk-plus（MIT）を先に入れ、misaki は `--no-deps` で入れる（examples/extensions/kokoro_say.py の説明を参照）。2026-11-30 に whisper と組んで、話す→聞くの一周を確認 |
 | VOICEVOX | — | エンジンと声ごとに規約あり | 家が選ぶ。CPU 版なら `gpu_mib` は 0 |
 
 OpenAI 互換の `/v1/audio/speech` を出すサーバ（例: Kokoro の HTTP サーバ）なら、`speak.kind` を `http` にしてつなげます。
@@ -52,7 +52,7 @@ OpenAI 互換の `/v1/audio/speech` を出すサーバ（例: Kokoro の HTTP �
 
 | エンジン | 大きさ | ライセンス | メモ |
 | --- | --- | --- | --- |
-| whisper.cpp（公式の CPU 版） | 本体約9MB＋モデル | MIT（モデルも MIT） | Python 不要。`whisper-cli -m モデル -f {in} -otxt -of {out}` |
+| whisper.cpp（公式の CPU 版） | 本体約9MB＋モデル | MIT（モデルも MIT） | Python 不要。`whisper-cli -m モデル -f {in} -otxt -of {out}`。2026-11-30 に small で日本語の文字起こしを確認 |
 
 whisper のモデルは tiny（約75MB）〜 large（約3GB）と40倍の幅があり、速さと正確さが家の機械で変わります。目安: CPU だけなら base か small、GPU があれば medium 以上。
 
