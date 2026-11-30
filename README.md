@@ -30,6 +30,9 @@
 | 道具 `zip_make` / `zip_list` / `zip_extract` / `file_hash` | ZIP（外へ出る名前・大きすぎる中身は弾く）、ハッシュの計算と照合 |
 | 道具 `text_format` / `convert` / `text_extract` / `text_diff` | 整える（全角半角・空白・重複行など）、JSON ⇄ CSV ⇄ Markdown の表、抜き出し、差分 |
 | 道具 `memo_write` / `memo_read` / `memo_search` / `log_search` | 長期メモ（呼んだ子ごと。共有も可）と、道具の呼び出し記録の検索 |
+| 道具 `look_image` | 画像を見て問いに答える（画像を読める頭に OpenAI 互換の口で頼む。設定 `vision` があるときだけ） |
+| 道具 `transcribe` / `speak` | 聞く（文字起こし）・話す（WAV）。エンジン（whisper.cpp・Kokoro など）はコマンドか OpenAI 互換の口で設定から差す。設定があるときだけ |
+| 道具 `browser_*` | 画面を文で見て操作する（playtest 型）。押せる物に番号をつけて返し、番号で押す。開けるのは roots の中のファイルと許した宛先だけ（[Playwright](https://playwright.dev/python/) が入っているときだけ） |
 | 道具 `translate` | 日本語 ⇄ 英語の翻訳。上限を超えたら切らずにエラー。機械の確認（文字種・数字・曜日・長さ）つきの枠でも回せる |
 | 道具 `pdf_*` | 記入できる PDF を作る・読む・埋める・確定する（[acroforge](https://github.com/san64777/acroforge) が入っているときだけ） |
 
@@ -43,6 +46,7 @@ Python 3.10 以上。
 pip install -e .            # 本体（依存は requests だけ）
 pip install -e ".[pdf]"     # PDF の道具も使う
 pip install -e ".[opus]"    # 翻訳に opus-mt（CTranslate2, CPU）も使う
+pip install -e ".[browser]"; playwright install chromium   # 画面の道具も使う
 ```
 
 設定は `examples/toolbox.example.json` を `toolbox.json` という名前で写して書き換えます（今いるフォルダの `toolbox.json`、または環境変数 `TOOLBOX_CONFIG` のパスを読みます）。
@@ -75,7 +79,8 @@ res = run_loop("お題", make=my_make, check=my_check, fix=my_fix, max_rounds=3)
 
 `adapter.chat_with_tools(caller, ask, 問い, only="auto")` で、問いの言葉から道具を2〜4個に絞って見せます（`picker.py`）。
 2026-11-30 に 3B・9B のモデルで試したところ、道具が30近く並ぶと 3B は1つも使わなくなり、絞ると計算・日付・ファイル読み・削除の2段階まで通るようになりました。
-`only=["calc", "date_calc"]` のように名前で渡すこともできます。手がかりの言葉は、登録の `keywords` か設定の `picker.keywords` で家ごとに足せます。
+`only=["calc", "date_calc"]` のように名前で渡すこともできます。
+`require_tool=True` を渡すと、道具を1度も使わずに出した答えを受け取らず、1回だけ言い直させます（試験で、3B のモデルが画面を開きもせずに「クリアした」と答えたため）。手がかりの言葉は、登録の `keywords` か設定の `picker.keywords` で家ごとに足せます。
 
 ## 家の道具を足す（差し口）
 
@@ -117,13 +122,14 @@ python -m unittest discover -s tests -v
 | acroforge | 任意（PDF の道具） | Apache-2.0 |
 | ctranslate2 | 任意（opus-mt） | MIT |
 | sentencepiece | 任意（opus-mt） | Apache-2.0 |
+| playwright | 任意（画面の道具） | Apache-2.0 |
 | llama-swap | 任意（別プログラム。モデルの出し入れ） | MIT |
 
 モデルそのもの（翻訳・絵など）のライセンスは、モデルごとに家の側で確認してください。
 
 ## これから
 
-- 第2段（エンジンが要る物）: 話す（Kokoro）、聞く（文字起こし）、見る（画像・画面を見る＋操作）
+- 第2段の残り: 話す・聞くのエンジン（Kokoro・whisper.cpp）をつないだ実機での確かめ
 - 第3段: 絵・3D。個別の外部接続は差し口だけ
 
 - 台帳: 受付番号ごとの記録（見立て・直しの回数・機械の確認の結果・自己採点・採否）と、採用数・率の集計

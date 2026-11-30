@@ -107,12 +107,14 @@ def run_tool_request(caller: str, text: str, only=None):
 
 
 def chat_with_tools(caller: str, ask_func: Callable[[str], str], prompt: str, max_rounds: int = 3,
-                    only=None) -> str:
+                    only=None, require_tool: bool = False) -> str:
     """ask_func(文) -> 返事 を使って、道具の結果を返しながら最大 max_rounds 回まで続ける。
     - 続きの文には、毎回 元の問い と これまでの道具の結果 を入れる（小さいモデルが問いを見失わないように）
     - 同じ呼び出しを繰り返したら、道具は呼ばずに「結果はもう上にある」と返す
     - only に道具の名前の並びを渡すと、その道具だけを見せて使わせる
-      only="auto" なら、問いの言葉から道具を絞る（picker.py）。1つも当たらなければ道具なしで答えさせる"""
+      only="auto" なら、問いの言葉から道具を絞る（picker.py）。1つも当たらなければ道具なしで答えさせる
+    - require_tool=True なら、道具を1度も使わずに出した答えは受け取らず、1回だけ使うよう言い直す
+      （試験で、3B のモデルが画面を開きもせずに「クリア」と答えた。できたふりを通さないため）"""
     if only == "auto":
         from .picker import pick
         only = pick(prompt)
@@ -122,10 +124,17 @@ def chat_with_tools(caller: str, ask_func: Callable[[str], str], prompt: str, ma
     seen: dict[str, str] = {}
     current = prompt + "\n\n" + tools_text(only)
     last = ""
+    nudged = False
     for _ in range(max_rounds + 1):
         last = ask_func(current)
         req = extract_tool_request(last)
         if req is None:
+            if require_tool and not seen and not nudged:
+                nudged = True
+                current = (f"元の問い：\n{prompt}\n\nあなたはまだ道具を1度も使っていません。"
+                           "この問いは、道具を使って確かめないと答えられません。"
+                           "次の見本の形の JSON を1つだけ書いて、道具を使ってください。\n\n" + tools_text(only))
+                continue
             return last
         sig = json.dumps(req, ensure_ascii=False, sort_keys=True)
         if sig in seen:

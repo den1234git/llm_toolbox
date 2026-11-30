@@ -35,6 +35,10 @@
     "max_read_chars": 20000
   },
   "time": {"utc_offset": "+09:00"},
+  "vision": {"url": "http://127.0.0.1:8081", "model": "vision", "max_mb": 8},
+  "speak": {"kind": "http", "url": "http://127.0.0.1:8880", "model": "kokoro", "voice": "jf_alpha", "gpu_mib": 0},
+  "transcribe": {"kind": "command", "cmd": ["whisper-cli", "-m", "models/ggml-base.bin", "-l", "{language}", "-f", "{in}", "-otxt", "-of", "{out}"], "gpu_mib": 0},
+  "browser": {"allow_hosts": ["localhost", "127.0.0.1"]},
   "gpu": {
     "enabled": false,
     "config": "gpu_box.json"

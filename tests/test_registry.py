@@ -84,6 +84,14 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(final, "東京です")
         self.assertNotIn("使える道具", prompts[0])
 
+    def test_require_tool_rejects_answer_without_tool_once(self):
+        prompts = []
+        replies = iter(["クリア", '{"tool": "calc", "args": {"expr": "1+1"}}', "2です"])
+        final = adapter.chat_with_tools("t", lambda p: prompts.append(p) or next(replies), "1+1は？",
+                                        only=["calc"], require_tool=True)
+        self.assertEqual(final, "2です")
+        self.assertIn("まだ道具を1度も使っていません", prompts[1])
+
     def test_followup_keeps_original_question(self):
         prompts = []
         replies = iter(['{"tool": "calc", "args": {"expr": "2+3"}}', "答えは5です"])
