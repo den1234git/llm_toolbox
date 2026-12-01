@@ -27,6 +27,7 @@ from __future__ import annotations
 import base64
 import datetime
 import mimetypes
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -95,7 +96,9 @@ def _run_cmd(template: list, values: dict) -> None:
     if not isinstance(template, list) or not template:
         raise ValueError("設定の cmd は引数の並び（リスト）で書いてください")
     argv = [str(a).format(**values) for a in template]
-    r = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT)
+    # 子プロセス（Python 製のエンジン含む）が Windows の既定の文字コード（cp932）で読み書きして落ちないよう、UTF-8 に固定する
+    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+    r = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT, env=env)
     if r.returncode != 0:
         raise RuntimeError(f"エンジンが失敗しました（終了コード {r.returncode}）: {(r.stderr or r.stdout)[-300:]}")
 

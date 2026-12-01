@@ -346,7 +346,7 @@ def vram() -> dict:
     try:
         out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used,memory.total",
                               "--format=csv,noheader,nounits"], capture_output=True, text=True,
-                             timeout=15).stdout.strip().splitlines()[0]
+                             encoding="utf-8", errors="replace", timeout=15).stdout.strip().splitlines()[0]
         used, total = (int(x.strip()) for x in out.split(","))
         return {"used_mib": used, "total_mib": total, "free_mib": total - used}
     except Exception:
