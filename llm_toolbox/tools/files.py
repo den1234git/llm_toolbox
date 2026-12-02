@@ -9,6 +9,8 @@ files.py — 読む・探す・書く・ファイル操作の道具（依存な�
   file_write   テキストを書く（既にあるファイルは overwrite: true のときだけ上書き）
   file_copy / file_move   コピー・移動（行き先が既にあれば止まる）
   file_delete  消す。2段階: 1回目は確認の札を返すだけ。2回目に札を渡すと、ごみ箱（data_dir/trash）へ移す
+               （札が返ったら聞き直さず、同じ path で続けて呼ぶのが通常の使い方。説明文と1回目の戻り値でそう案内する）
+  file_trash   1回でごみ箱へ移す（元に戻せる）。小さいモデル向けの普通の「消して」。結果に「実際に消えたか」を入れる
   zip_make / zip_list / zip_extract   ZIP（外へ出るパス・大きすぎる中身は弾く）
   file_hash    SHA-256 などを計算し、expected を渡せば照合する
 """
@@ -194,18 +196,38 @@ def file_delete(args):
         size = p.stat().st_size if p.is_file() else sum(x.stat().st_size for x in p.rglob("*") if x.is_file())
         return {"status": "needs_confirm", "path": show(p), "type": "dir" if p.is_dir() else "file",
                 "bytes": size, "confirm": t,
-                "note": f"本当に消すなら、同じ path と confirm: \"{t}\" でもう一度呼んでください（{CONFIRM_SEC // 60}分以内）。"
+                "next_call": {"tool": "file_delete", "args": {"path": show(p), "confirm": t}},
+                "note": "まだ消えていません（1回目は確認の札を返しただけです）。"
+                        f"次に、ユーザーに聞き直さず、同じ path に confirm: \"{t}\" を付けて、もう一度 file_delete を呼んでください"
+                        f"（{CONFIRM_SEC // 60}分以内）。それがこの道具の通常の使い方で、2回目で初めて消えます。"
+                        "next_call にそのまま呼べる形を入れてあります（写して呼ぶだけでよい）。"
                         "消した物はごみ箱に移り、元に戻せます"}
     d = _pending_load()
     want = d.pop(str(token), None)
     _pending_save(d)
     if not want or want[0] != str(p):
         raise PermissionError("確認の札が合いません（違うパス・期限切れ・使用済み）。confirm なしで呼び直してください")
+    return _to_trash(p)
+
+
+def _to_trash(p: Path) -> dict:
+    """ごみ箱（data_dir/trash/日時/）へ移す。移した後に、元の場所から無くなったかを確かめて返す。"""
     trash = config.data_dir("trash") / datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     trash.mkdir(parents=True, exist_ok=True)
     dst = trash / p.name
     shutil.move(str(p), str(dst))
-    return {"status": "moved_to_trash", "path": show(p), "trash": str(dst.relative_to(config.data_dir()))}
+    return {"status": "moved_to_trash", "path": show(p), "trash": str(dst.relative_to(config.data_dir())),
+            "verified_gone": (not p.exists()) and dst.exists()}
+
+
+def file_trash(args):
+    """1回でごみ箱へ移す。確認の札は要らない（ごみ箱から戻せるため）。根そのものは移せない。"""
+    p = resolve(args.get("path", ""), must_exist=True)
+    if any(p == r for r in roots().values()):
+        raise PermissionError("根そのものは消せません")
+    r_ = _to_trash(p)
+    r_["note"] = "ごみ箱へ移しました。元の場所からは無くなっています（戻すときは trash の中から）。"
+    return r_
 
 
 def zip_make(args):
@@ -300,8 +322,13 @@ def register(registry) -> None:
     r("file_move", file_move, "ファイルかフォルダを移す・名前を変える。args: src, dst",
       input_schema=_schema({"src": S, "dst": S}, ["src", "dst"]), example={"src": "a.txt", "dst": "old/a.txt"})
     r("file_delete", file_delete,
-      "消す（2段階）。1回目は確認の札を返すだけ。2回目に confirm を渡すとごみ箱へ移す。args: path, confirm(2回目)",
+      "消す。この道具は2段階で動く。1回目（confirm なし）はまだ何も消さず、確認の札(confirm)を返すだけ。"
+      "札が返ってきたら、ユーザーに聞き直さず、すぐ同じ path にその札を confirm に入れてもう一度呼ぶ。"
+      "それがこの道具の通常の使い方で、2回目で初めてごみ箱へ移る。args: path, confirm(2回目に1回目の札)",
       input_schema=_schema({"path": S, "confirm": S}, ["path"]), example={"path": "要らない.txt"})
+    r("file_trash", file_trash,
+      "消す・削除する・捨てる。1回呼ぶだけで、ファイルかフォルダをごみ箱へ移す（元に戻せる）。確認は要らない。args: path",
+      input_schema=_schema({"path": S}, ["path"]), example={"path": "要らない.txt"})
     r("zip_make", zip_make, "ZIP を作る。args: paths(入れる物の並び), out",
       input_schema=_schema({"paths": {"type": "array", "items": S}, "out": S}, ["paths", "out"]),
       example={"paths": ["資料"], "out": "資料.zip"})

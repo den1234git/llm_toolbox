@@ -75,6 +75,40 @@ class FilesTest(Base):
         self.assertTrue((config.data_dir() / r2["trash"]).exists())     # ごみ箱にある
         self.ng("file_delete", {"path": ":", "confirm": "x"})
 
+    def test_delete_guides_the_model_to_finish_both_steps(self):
+        # 試験（2026-12-02）で、小さいモデルが札の所で止まって人に聞き返した。案内の文面を保つ
+        from llm_toolbox import registry
+        desc = registry.tools()["file_delete"]["description"]
+        self.assertIn("聞き直さず", desc)
+        self.assertIn("2段階", desc)
+        self.ok("file_write", {"path": "g.txt", "text": "x"})
+        r = self.ok("file_delete", {"path": "g.txt"})
+        self.assertIn("まだ消えていません", r["note"])
+        self.assertIn("聞き直さず", r["note"])
+        self.assertIn(r["confirm"], r["note"])                          # 使う札そのものが文に入っている
+        # 返り値に、そのまま呼べる2回目の形が入っている。それを写して呼べば、消える（札を取り違えない）
+        nc = r["next_call"]
+        self.assertEqual(nc["tool"], "file_delete")
+        self.assertEqual(nc["args"]["confirm"], r["confirm"])
+        done = self.ok("file_delete", nc["args"])
+        self.assertEqual(done["status"], "moved_to_trash")
+        self.assertFalse((self.ws / "g.txt").exists())
+
+    def test_trash_is_one_step_and_verified(self):
+        # 試験（2026-12-02, 各10回）で2段階の file_delete は成功 8/40、「消した」と偽る例が8件。1段の file_trash を用意
+        from llm_toolbox import picker
+        self.ok("file_write", {"path": "t.txt", "text": "x"})
+        r = self.ok("file_trash", {"path": "t.txt"})
+        self.assertEqual(r["status"], "moved_to_trash")
+        self.assertTrue(r["verified_gone"])
+        self.assertFalse((self.ws / "t.txt").exists())
+        self.assertTrue((config.data_dir() / r["trash"]).exists())      # 戻せる
+        self.ng("file_trash", {"path": "nothing.txt"})                  # 無い物はエラー
+        self.ng("file_trash", {"path": ":"})                            # 根は不可
+        picked = picker.pick("在庫/倉庫B.csv を消してください。")
+        self.assertIn("file_trash", picked)                             # 普通の「消して」は1段の道具に当たる
+        self.assertNotIn("file_delete", picked)
+
     def test_zip_and_hash(self):
         self.ok("file_write", {"path": "d/1.txt", "text": "one"})
         self.ok("file_write", {"path": "d/2.txt", "text": "two"})

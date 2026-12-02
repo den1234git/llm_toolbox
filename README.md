@@ -35,7 +35,8 @@
 | 道具 `count_text` | 文字数・行数・単語数・バイト数 |
 | 道具 `file_read` / `dir_list` / `text_search` | 読む・並べる・探す（行番号つき）。UTF-8 と Shift_JIS を読める |
 | 道具 `file_write` / `file_copy` / `file_move` | 書く・コピー・移動。既にある物は黙って上書きしない |
-| 道具 `file_delete` | 2段階。1回目は確認の札を返すだけ、2回目に札を渡すと `trash/` へ移す（本当には消さない） |
+| 道具 `file_delete` | 2段階。1回目は確認の札を返すだけ、2回目に札を渡すと `trash/` へ移す（本当には消さない）。札が返ったら人に聞き直さず、同じ path で続けて呼ぶ。説明文と1回目の戻り値でそう案内している |
+| 道具 `file_trash` | 1回で `trash/` へ移す（元に戻せる）。普通の「消して」はこちらに当たる。結果に `verified_gone`（実際に無くなったか）を入れる。小さいモデルは2段階の `file_delete` をほぼ通せなかった（10回ずつで成功 8/40）ため |
 | 道具 `zip_make` / `zip_list` / `zip_extract` / `file_hash` | ZIP（外へ出る名前・大きすぎる中身は弾く）、ハッシュの計算と照合 |
 | 道具 `text_format` / `convert` / `text_extract` / `text_diff` | 整える（全角半角・空白・重複行など）、JSON ⇄ CSV ⇄ Markdown の表、抜き出し、差分 |
 | 道具 `memo_write` / `memo_read` / `memo_search` / `log_search` | 長期メモ（呼んだ子ごと。共有も可）と、道具の呼び出し記録の検索 |

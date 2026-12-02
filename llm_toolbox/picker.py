@@ -29,7 +29,9 @@ DEFAULT_KEYWORDS: dict[str, list[str]] = {
     "file_write": ["書いて保存", "保存して", "ファイルに書", "書き出", "write", "save"],
     "file_copy": ["コピー", "複製", "copy"],
     "file_move": ["移動", "移して", "名前を変え", "move", "rename"],
-    "file_delete": ["消して", "削除", "消す", "delete", "remove"],
+    # 普通の「消して」は1回で済む file_trash に当てる。2段階の file_delete は、確認つきを頼まれた時だけ
+    "file_trash": ["消して", "削除", "消す", "捨て", "delete", "remove", "trash"],
+    "file_delete": ["確認つきで消", "確認してから消", "2段階で消", "二段階で消"],
     "zip_make": ["zip", "ZIP", "圧縮", "まとめて"],
     "zip_list": ["zip", "ZIP"],
     "zip_extract": ["展開", "解凍", "unzip", "extract"],
